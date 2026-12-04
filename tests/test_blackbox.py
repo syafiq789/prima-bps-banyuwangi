@@ -321,10 +321,10 @@ class BlackBoxSystemTest(unittest.TestCase):
             sess['_user_id'] = str(user.id)
             sess['_fresh'] = True
 
-        # 1. Unduh Template Master Data Mitra
+        # 1. Unduh Template Master Data Mitra (Format Excel BPS)
         res_tpl = self.client.get('/mitra/database/template-download')
         self.assertEqual(res_tpl.status_code, 200)
-        self.assertIn(b'id_sobat,nama,email,alamat,nomor_hp,jenis_kelamin,desa,kecamatan', res_tpl.data)
+        self.assertIn(b'No,ID Sobat,Nama Lengkap,KodeKec,KodeDes,No.Rekening,Bank,NIK', res_tpl.data)
 
         # 2. Impor Data Mitra melalui Templat CSV
         unique_sobat_csv = f"SOBAT_CSV_{int(datetime.utcnow().timestamp())}"
@@ -411,10 +411,10 @@ class BlackBoxSystemTest(unittest.TestCase):
             sess['_user_id'] = str(user.id)
             sess['_fresh'] = True
 
-        # 1. Unduh template CSV Kegiatan
+        # 1. Unduh template CSV Kegiatan (Format Excel SBU BPS)
         res_dl = self.client.get('/mitra/template/download-kegiatan')
         self.assertEqual(res_dl.status_code, 200)
-        self.assertIn(b'nama_kegiatan,tim_kerja,tahun,bulan,tanggal_mulai,tanggal_selesai', res_dl.data)
+        self.assertIn(b'No,Program,Aktivitas,KRO,RO,Komponen,SubKomponen,Detil,Jenis Detil,Rupiah,Satuan,Kegiatan,Nama Tim,Nama PK,ID Kegiatan', res_dl.data)
         self.assertIn(b'Survei Harga Perdagangan Besar', res_dl.data)
 
         # 2. Unggah berkas CSV Kegiatan (tanpa kode_kegiatan)
@@ -435,6 +435,92 @@ class BlackBoxSystemTest(unittest.TestCase):
 
         # Bersihkan data uji
         db.session.delete(keg_saved)
+        db.session.commit()
+
+    def test_tc11_excel_templates_pendapatan_and_sbml(self):
+        """TC-11: Uji Template Excel 3 Sheet (Kegiatan SBU, Mitra, Penugasan), Monitoring Pendapatan & Indikator SBML."""
+        with self.client.session_transaction() as sess:
+            user = User.query.filter_by(role='admin').first()
+            sess['_user_id'] = str(user.id)
+            sess['_fresh'] = True
+
+        # 1. Unduh template Excel (.xlsx) dan CSV Penugasan
+        res_xlsx = self.client.get('/mitra/template/download-kegiatan?format=xlsx')
+        self.assertEqual(res_xlsx.status_code, 200)
+        self.assertIn('spreadsheetml', res_xlsx.headers.get('Content-Type', ''))
+
+        res_pen_dl = self.client.get('/mitra/template/download-penugasan')
+        self.assertEqual(res_pen_dl.status_code, 200)
+        self.assertIn(b'No,Nama Tim,Kegiatan,ID mitra,Nama Mitra,Jenis Detil,Volume,Bulan,Tahun', res_pen_dl.data)
+
+        # 2. Upload Kegiatan format Excel SBU (dengan kolom Rupah/Rupiah & Satuan)
+        ts = int(datetime.utcnow().timestamp())
+        keg_nama = f"Petugas Pengolahan SUPAS Uji {ts}"
+        keg_csv = (
+            "No,Program,Aktivitas,KRO,RO,Komponen,SubKomponen,Detil,Jenis Detil,Rupah,Satuan,Kegiatan,Nama Tim,Nama PK,ID Kegiatan\n"
+            f"1,054.01.GG,2903,BMA,009,005,A,521213,Honor petugas,1000000,DOK,{keg_nama},Statistik Sosial,,2903.BMA.009.005.A.521213\n"
+        )
+        res_up_keg = self.client.post(
+            '/mitra/template/upload-kegiatan',
+            data={'file': (io.BytesIO(keg_csv.encode('utf-8')), 'keg_sbu.csv')},
+            content_type='multipart/form-data',
+            follow_redirects=True
+        )
+        self.assertEqual(res_up_keg.status_code, 200)
+        keg_obj = Kegiatan.query.filter_by(nama_kegiatan=keg_nama).first()
+        self.assertIsNotNone(keg_obj)
+        self.assertEqual(keg_obj.rupiah_satuan, 1000000)
+        self.assertEqual(keg_obj.satuan, 'DOK')
+        self.assertEqual(keg_obj.tim_kerja, 'Statistik Sosial')
+
+        # 3. Upload Mitra format Excel (ID Sobat kosong -> auto-generated)
+        mitra_nama = f"Aan Irawan Uji {ts}"
+        mitra_csv = (
+            "No,ID Sobat,Nama Lengkap,KodeKec,KodeDes,No.Rekening,Bank,NIK\n"
+            f"1,,{mitra_nama},010,001,000701012345530,BRI,3510011201900001\n"
+        )
+        res_up_m = self.client.post(
+            '/mitra/template/upload-mitra',
+            data={'file': (io.BytesIO(mitra_csv.encode('utf-8')), 'mitra_excel.csv')},
+            content_type='multipart/form-data',
+            follow_redirects=True
+        )
+        self.assertEqual(res_up_m.status_code, 200)
+        mitra_obj = Mitra.query.filter_by(nama_lengkap=mitra_nama).first()
+        self.assertIsNotNone(mitra_obj)
+        self.assertEqual(mitra_obj.bank, 'BRI')
+        self.assertEqual(mitra_obj.kode_kec, '010')
+
+        # 4. Upload Penugasan (Volume 4 x Rp 1.000.000 = Rp 4.000.000 -> Melebihi SBML 3.500.000)
+        pen_csv = (
+            "No,Nama Tim,Kegiatan,ID mitra,Nama Mitra,Jenis Detil,Volume,Bulan,Tahun\n"
+            f"1,Statistik Sosial,{keg_nama},,{mitra_nama},Honor petugas,4,Januari,2027\n"
+        )
+        res_up_p = self.client.post(
+            '/mitra/template/upload-penugasan',
+            data={'file': (io.BytesIO(pen_csv.encode('utf-8')), 'penugasan_excel.csv')},
+            content_type='multipart/form-data',
+            follow_redirects=True
+        )
+        self.assertEqual(res_up_p.status_code, 200)
+        pen_obj = PenugasanMitra.query.filter_by(mitra_id=mitra_obj.id, kegiatan_id=keg_obj.id).first()
+        self.assertIsNotNone(pen_obj)
+        self.assertEqual(pen_obj.honor_total, 4000000)
+        self.assertEqual(pen_obj.bulan, 'Januari')
+        self.assertEqual(pen_obj.tahun, 2027)
+
+        # 5. Verifikasi Monitoring Pendapatan Mitra & Indikator SBML di /mitra/rekapitulasi
+        res_rekap = self.client.get('/mitra/rekapitulasi?tahun=2027&bulan=Januari&sbml_limit=3500000')
+        self.assertEqual(res_rekap.status_code, 200)
+        self.assertIn(b'Monitoring Pendapatan Mitra', res_rekap.data)
+        self.assertIn(b'Monitoring Indikator Mitra Melebihi SBML', res_rekap.data)
+        self.assertIn(mitra_nama.encode('utf-8'), res_rekap.data)
+        self.assertIn(b'4.000.000', res_rekap.data)
+
+        # Bersihkan data uji
+        db.session.delete(pen_obj)
+        db.session.delete(mitra_obj)
+        db.session.delete(keg_obj)
         db.session.commit()
 
 if __name__ == '__main__':

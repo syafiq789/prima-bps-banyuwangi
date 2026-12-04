@@ -59,16 +59,17 @@
         </div>
     </div>
 
-    <!-- 2. Tab Kategori Tim Kerja (Distribusi, Neraca, Produksi, PLS) -->
+    <!-- 2. Tab Kategori 5 Tim Kerja Resmi BPS -->
     <div class="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
         {% set tim_items = [
-            ('Semua', 'Semua Tim', count_all, 'layout-grid', 'slate'),
-            ('Tim Distribusi', 'Tim Distribusi', count_distribusi, 'truck', 'blue'),
-            ('Tim Neraca', 'Tim Neraca', count_neraca, 'scale', 'purple'),
-            ('Tim Produksi', 'Tim Produksi', count_produksi, 'sprout', 'emerald'),
-            ('Tim PLS', 'Tim PLS', count_pls, 'database', 'amber')
+            ('Semua', 'Semua Tim', count_all, 'layout-grid'),
+            ('Statistik Sosial', 'Statistik Sosial', count_sosial, 'users'),
+            ('Statistik Produksi', 'Statistik Produksi', count_produksi, 'sprout'),
+            ('Statistik Distribusi', 'Statistik Distribusi', count_distribusi, 'truck'),
+            ('Neraca Wilayah', 'Neraca Wilayah', count_neraca, 'scale'),
+            ('PLS', 'PLS', count_pls, 'database')
         ] %}
-        {% for t_key, t_label, t_cnt, t_ico, t_col in tim_items %}
+        {% for t_key, t_label, t_cnt, t_ico in tim_items %}
         {% set is_selected = (tim_filter == t_key) or (not tim_filter and t_key == 'Semua') %}
         <a href="{{ url_for('mitra.monitoring', tim=t_key, tahun=tahun_filter, bulan=bulan_filter, kegiatan=kegiatan_filter) }}" 
            class="h-9 px-4 rounded-full text-xs font-bold transition-all flex items-center gap-2 whitespace-nowrap border shadow-2xs active:scale-95 {% if is_selected %} bg-slate-900 text-white border-slate-900 shadow-sm {% else %} bg-white text-slate-600 border-slate-200/80 hover:bg-slate-50 hover:text-slate-900 {% endif %}">
@@ -179,13 +180,23 @@
                     {% endif %}
                 </div>
 
-                <h3 class="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors mb-1.5 line-clamp-2">
+                <h3 class="text-base font-bold text-slate-900 group-hover:text-blue-600 transition-colors mb-1 line-clamp-2">
                     {{ k.nama_kegiatan }}
                 </h3>
+
+                <div class="flex flex-wrap items-center gap-1.5 text-[10px] mb-2.5">
+                    {% if k.id_kegiatan %}
+                    <span class="font-mono font-semibold text-blue-700 bg-blue-50/70 px-2 py-0.5 rounded-md border border-blue-100">{{ k.id_kegiatan }}</span>
+                    {% endif %}
+                    <span class="font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-md">{{ k.jenis_detil or 'Honor petugas' }}</span>
+                    {% if k.rupiah_satuan %}
+                    <span class="font-mono font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/70">Rp {{ "{:,}".format(k.rupiah_satuan).replace(',', '.') }} / {{ k.satuan or 'DOK' }}</span>
+                    {% endif %}
+                </div>
                 
                 <p class="text-xs text-slate-500 mb-4 flex items-center gap-1.5">
                     <i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i>
-                    <span>{{ k.tanggal_mulai }} s.d. {{ k.tanggal_selesai }}</span>
+                    <span>{{ k.tanggal_mulai }} s.d. {{ k.tanggal_selesai }}{% if k.nama_pk %} &bull; PK: {{ k.nama_pk }}{% endif %}</span>
                 </p>
 
                 <!-- Ringkasan Monitoring Mitra pada Kegiatan -->
@@ -274,19 +285,54 @@
             </div>
 
             <div>
-                <label class="block text-xs font-semibold text-slate-700 mb-1">Tim Kerja *</label>
+                <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Tim *</label>
                 <select name="tim_kerja" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-medium">
-                    <option value="Tim Distribusi">Tim Distribusi</option>
-                    <option value="Tim Neraca">Tim Neraca</option>
-                    <option value="Tim Produksi">Tim Produksi</option>
-                    <option value="Tim PLS">Tim PLS</option>
+                    <option value="Statistik Sosial">Statistik Sosial</option>
+                    <option value="Statistik Produksi">Statistik Produksi</option>
+                    <option value="Statistik Distribusi">Statistik Distribusi</option>
+                    <option value="Neraca Wilayah">Neraca Wilayah</option>
+                    <option value="PLS">PLS</option>
                 </select>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
                 <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">ID Kegiatan (POK)</label>
+                    <input type="text" name="id_kegiatan" placeholder="2903.BMA.009.005.A.521213" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Detil</label>
+                    <select name="jenis_detil" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                        {% for jd in ['Honor petugas', 'Honor pengajar', 'Honor pengawas', 'Honor Inda', 'Honor Innas', 'Honor', 'Transpot Lokal'] %}
+                        <option value="{{ jd }}">{{ jd }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Tarif SBU (Rp)</label>
+                    <input type="number" name="rupiah_satuan" value="0" min="0" placeholder="91000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Satuan</label>
+                    <select name="satuan" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                        {% for sat in ['DOK', 'OJP', 'O-B', 'BS', 'RUTA', 'EA', 'SGMEN'] %}
+                        <option value="{{ sat }}">{{ sat }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nama PK</label>
+                    <input type="text" name="nama_pk" placeholder="Opsional" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+                <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Tahun *</label>
-                    <input type="number" name="tahun" value="2025" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
+                    <input type="number" name="tahun" value="2027" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs">
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Bulan</label>

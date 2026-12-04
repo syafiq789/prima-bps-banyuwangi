@@ -41,7 +41,7 @@
                         </span>
                     </div>
                     <p class="text-xs text-blue-100/80 mt-1.5">Atur pembagian tugas mitra ke setiap kegiatan, pantau
-                        progres dokumen, dan kelola honorarium secara langsung.</p>
+                        progres dokumen, dan kelola honor secara langsung.</p>
                 </div>
             </div>
 
@@ -147,9 +147,11 @@
                     <option value="Tim Distribusi" {% if tim_filter=='Tim Distribusi' %}selected{% endif %}>Tim
                         Distribusi</option>
                     <option value="Tim Neraca" {% if tim_filter=='Tim Neraca' %}selected{% endif %}>Tim Neraca</option>
-                    <option value="Tim Produksi" {% if tim_filter=='Tim Produksi' %}selected{% endif %}>Tim Produksi
-                    </option>
-                    <option value="Tim PLS" {% if tim_filter=='Tim PLS' %}selected{% endif %}>Tim PLS</option>
+                    <option value="Statistik Sosial" {% if tim_filter=='Statistik Sosial' %}selected{% endif %}>Statistik Sosial</option>
+                    <option value="Statistik Produksi" {% if tim_filter in ('Statistik Produksi', 'Tim Produksi') %}selected{% endif %}>Statistik Produksi</option>
+                    <option value="Statistik Distribusi" {% if tim_filter in ('Statistik Distribusi', 'Tim Distribusi') %}selected{% endif %}>Statistik Distribusi</option>
+                    <option value="Neraca Wilayah" {% if tim_filter in ('Neraca Wilayah', 'Tim Neraca') %}selected{% endif %}>Neraca Wilayah</option>
+                    <option value="PLS" {% if tim_filter in ('PLS', 'Tim PLS') %}selected{% endif %}>PLS</option>
                 </select>
             </div>
 
@@ -257,12 +259,13 @@
                                 <i data-lucide="arrow-up-right"
                                     class="w-3 h-3 text-slate-400 group-hover:text-blue-600 transition"></i>
                             </a>
-                            <div class="flex items-center gap-1.5 mt-0.5">
+                            <div class="flex flex-wrap items-center gap-1.5 mt-0.5">
                                 <span
                                     class="px-2 py-0.2 rounded-md bg-blue-50 text-blue-700 font-semibold text-[10px]">{{
                                     p.kegiatan.tim_kerja }}</span>
-                                <span class="text-[10px] text-slate-400">{{ p.kegiatan.bulan or '' }} {{
-                                    p.kegiatan.tahun }}</span>
+                                <span class="text-[10px] text-slate-500 font-medium">{{ p.jenis_detil or 'Honor petugas' }}</span>
+                                <span class="text-[10px] text-slate-400">&bull; {{ p.bulan or p.kegiatan.bulan or '' }} {{
+                                    p.tahun or p.kegiatan.tahun }}</span>
                             </div>
                         </td>
                         <td class="py-3.5 px-4 text-center whitespace-nowrap">
@@ -306,7 +309,8 @@
                     <tr>
                         <td colspan="7" class="py-12 px-6 text-center">
                             <div class="max-w-md mx-auto space-y-2.5">
-                                <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
+                                <div
+                                    class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center mx-auto">
                                     <i data-lucide="clipboard-list" class="w-5 h-5"></i>
                                 </div>
                                 <h3 class="text-sm font-extrabold text-slate-800">Belum Ada Penugasan Mitra</h3>
@@ -473,10 +477,11 @@
                         <select id="modalFilterTimKeg" onchange="filterModalKegiatan()"
                             class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white focus:border-blue-500 outline-none">
                             <option value="">Semua Tim</option>
-                            <option value="Tim Distribusi">Tim Distribusi</option>
-                            <option value="Tim Neraca">Tim Neraca</option>
-                            <option value="Tim Produksi">Tim Produksi</option>
-                            <option value="Tim PLS">Tim PLS</option>
+                            <option value="Statistik Sosial">Statistik Sosial</option>
+                            <option value="Statistik Produksi">Statistik Produksi</option>
+                            <option value="Statistik Distribusi">Statistik Distribusi</option>
+                            <option value="Neraca Wilayah">Neraca Wilayah</option>
+                            <option value="PLS">PLS</option>
                         </select>
                     </div>
                     <div class="sm:col-span-8">
@@ -484,8 +489,10 @@
                         <select name="kegiatan_id" id="selectModalKegiatan" required onchange="updateKegiatanPreview()"
                             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs bg-white font-semibold text-slate-800 focus:border-blue-500 outline-none">
                             {% for k in kegiatan_options %}
-                            <option value="{{ k.id }}" data-tim="{{ k.tim_kerja or 'Tim Distribusi' }}"
-                                data-periode="{{ k.bulan or 'Semua Bulan' }} {{ k.tahun }}"
+                            <option value="{{ k.id }}" data-tim="{{ k.tim_kerja or 'Statistik Distribusi' }}"
+                                data-periode="{{ k.bulan or 'Januari' }} {{ k.tahun }}"
+                                data-tarif="{{ k.rupiah_satuan or 0 }}"
+                                data-jenis="{{ k.jenis_detil or 'Honor petugas' }}"
                                 data-jadwal="{{ k.tanggal_mulai }} s.d. {{ k.tanggal_selesai }}">
                                 {{ k.nama_kegiatan }} &mdash; {{ k.tim_kerja }} ({{ k.bulan or '' }} {{ k.tahun }})
                             </option>
@@ -522,6 +529,32 @@
                         class="w-5 h-5 rounded-lg bg-blue-600 text-white text-[10px] font-black flex items-center justify-center">3</span>
                     Rincian Tugas &amp; Perhitungan Honor
                 </span>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Jenis Detil *</label>
+                        <select name="jenis_detil" id="selectModalJenisDetil"
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white focus:border-blue-500 outline-none font-semibold">
+                            {% for jd in jenis_detil_options %}
+                            <option value="{{ jd }}">{{ jd }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Bulan *</label>
+                        <select name="bulan"
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs bg-white focus:border-blue-500 outline-none font-semibold">
+                            {% for b in bulan_list %}
+                            <option value="{{ b }}">{{ b }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Tahun *</label>
+                        <input type="number" name="tahun" value="2027" min="2024" max="2035"
+                            class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-xs font-bold bg-white focus:border-blue-500 outline-none">
+                    </div>
+                </div>
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -636,6 +669,24 @@
         document.getElementById('prevKegTim').innerText = opt.dataset.tim || '-';
         document.getElementById('prevKegPeriode').innerText = opt.dataset.periode || '-';
         document.getElementById('prevKegJadwal').innerText = opt.dataset.jadwal || '-';
+        const tarif = Number(opt.dataset.tarif || 0);
+        if (tarif > 0) {
+            const satuanEl = document.getElementById('inputHonorSatuan');
+            if (satuanEl) {
+                satuanEl.value = tarif;
+                hitungHonorOtomatis();
+            }
+        }
+        const jenis = opt.dataset.jenis || '';
+        const jenisEl = document.getElementById('selectModalJenisDetil');
+        if (jenis && jenisEl) {
+            for (const o of jenisEl.options) {
+                if (o.value.toLowerCase() === jenis.toLowerCase()) {
+                    jenisEl.value = o.value;
+                    break;
+                }
+            }
+        }
     }
 
     function filterModalKegiatan() {

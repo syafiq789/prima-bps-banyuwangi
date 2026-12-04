@@ -200,10 +200,22 @@ class Kegiatan(db.Model):
 
     id = db.Column(db.Integer, primary_key=True)
     kode_kegiatan = db.Column(db.String(40), unique=True, nullable=False)
+    id_kegiatan = db.Column(db.String(80), nullable=True)  # e.g. 2898.BMA.007.052.A.521213
     nama_kegiatan = db.Column(db.String(200), nullable=False)
-    tahun = db.Column(db.Integer, default=2025)
-    bulan = db.Column(db.String(20), nullable=True) # e.g. '01', '02', ..., '12'
-    tim_kerja = db.Column(db.String(100), default='Tim Distribusi') # 'Tim Distribusi', 'Tim Neraca', 'Tim Produksi', 'Tim PLS'
+    program = db.Column(db.String(40), nullable=True)      # e.g. 054.01.GG
+    aktivitas = db.Column(db.String(30), nullable=True)    # e.g. 2898
+    kro = db.Column(db.String(30), nullable=True)          # e.g. BMA
+    ro = db.Column(db.String(30), nullable=True)           # e.g. 007
+    komponen = db.Column(db.String(30), nullable=True)     # e.g. 005
+    subkomponen = db.Column(db.String(30), nullable=True)  # e.g. A
+    detil = db.Column(db.String(30), nullable=True)        # e.g. 521213
+    jenis_detil = db.Column(db.String(80), nullable=True, default='Honor petugas')
+    rupiah_satuan = db.Column(db.BigInteger, default=0)    # Tarif SBU per satuan
+    satuan = db.Column(db.String(30), nullable=True)       # DOK, OJP, O-B, BS, RUTA, EA, SGMEN
+    nama_pk = db.Column(db.String(150), nullable=True)     # Penanggung Jawab Kegiatan (PK)
+    tahun = db.Column(db.Integer, default=2027)
+    bulan = db.Column(db.String(20), nullable=True) # e.g. 'Januari', '01', ..., '12'
+    tim_kerja = db.Column(db.String(100), default='Statistik Distribusi') # Statistik Sosial, Statistik Produksi, Statistik Distribusi, Neraca Wilayah, PLS
     tanggal_mulai = db.Column(db.Date, nullable=False)
     tanggal_selesai = db.Column(db.Date, nullable=False)
     penanggung_jawab_id = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
@@ -267,6 +279,11 @@ class Mitra(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     id_sobat = db.Column(db.String(30), unique=True, nullable=False)
     nama_lengkap = db.Column(db.String(150), nullable=False)
+    kode_kec = db.Column(db.String(20), nullable=True)
+    kode_des = db.Column(db.String(20), nullable=True)
+    no_rekening = db.Column(db.String(60), nullable=True)
+    bank = db.Column(db.String(60), nullable=True)
+    nik = db.Column(db.String(30), nullable=True)
     email = db.Column(db.String(120), nullable=True)
     alamat = db.Column(db.Text, nullable=True)
     no_hp = db.Column(db.String(25), nullable=True)
@@ -295,15 +312,22 @@ class PenugasanMitra(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     mitra_id = db.Column(db.Integer, db.ForeignKey('simpatik_mitra.id', ondelete='CASCADE'), nullable=False)
     kegiatan_id = db.Column(db.Integer, db.ForeignKey('simpatik_kegiatan.id', ondelete='CASCADE'), nullable=False)
-    peran = db.Column(db.String(20), default='PPL') # 'PPL', 'PML', 'PENGOLAH'
-    target_dokumen = db.Column(db.Integer, default=10)
+    peran = db.Column(db.String(40), default='PPL') # 'PPL', 'PML', 'PENGOLAH'
+    jenis_detil = db.Column(db.String(80), nullable=True, default='Honor petugas') # Honor petugas, Honor pengajar, Honor pengawas, Transpot Lokal, dll.
+    bulan = db.Column(db.String(30), nullable=True) # Januari .. Desember
+    tahun = db.Column(db.Integer, default=2027)
+    target_dokumen = db.Column(db.Integer, default=10) # Volume
     realisasi_dokumen = db.Column(db.Integer, default=0)
-    honor_total = db.Column(db.BigInteger, default=0)
+    honor_total = db.Column(db.BigInteger, default=0) # Rupiah
     status = db.Column(db.String(20), default='PROSES') # 'PROSES', 'SELESAI'
     created_by = db.Column(db.Integer, db.ForeignKey('users.id', ondelete='SET NULL'), nullable=True)
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     evaluasi = db.relationship('EvaluasiMitra', backref='penugasan', uselist=False, cascade='all, delete-orphan')
+
+    @property
+    def volume(self):
+        return self.target_dokumen or 0
 
     @property
     def progres_persen(self):

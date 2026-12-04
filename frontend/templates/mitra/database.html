@@ -210,10 +210,12 @@
                     <tr class="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 uppercase font-bold text-[10px] tracking-wider">
                         <th class="py-3.5 px-4 whitespace-nowrap">ID Sobat</th>
                         <th class="py-3.5 px-4 whitespace-nowrap">Nama Lengkap</th>
-                        <th class="py-3.5 px-4 whitespace-nowrap">Email</th>
-                        <th class="py-3.5 px-4 whitespace-nowrap">Alamat</th>
+                        <th class="py-3.5 px-4 whitespace-nowrap text-center">KodeKec</th>
+                        <th class="py-3.5 px-4 whitespace-nowrap text-center">KodeDes</th>
+                        <th class="py-3.5 px-4 whitespace-nowrap">No. Rekening</th>
+                        <th class="py-3.5 px-4 whitespace-nowrap">Bank</th>
+                        <th class="py-3.5 px-4 whitespace-nowrap">NIK</th>
                         <th class="py-3.5 px-4 whitespace-nowrap">No. HP</th>
-                        <th class="py-3.5 px-4 whitespace-nowrap">Jenis Kelamin</th>
                         <th class="py-3.5 px-4 whitespace-nowrap">Desa</th>
                         <th class="py-3.5 px-4 whitespace-nowrap">Kecamatan</th>
                         <th class="py-3.5 px-4 whitespace-nowrap text-center">Status</th>
@@ -245,28 +247,36 @@
                             </div>
                         </td>
 
-                        <!-- 3. email -->
-                        <td class="py-3.5 px-4 whitespace-nowrap text-xs text-slate-600">
-                            {% if m.email %}
-                            <div class="flex items-center gap-1.5 text-slate-700">
-                                <i data-lucide="mail" class="w-3.5 h-3.5 text-slate-400 flex-shrink-0"></i>
-                                <span class="hover:text-blue-600 transition">{{ m.email }}</span>
-                            </div>
+                        <!-- 3. kode_kec -->
+                        <td class="py-3.5 px-4 whitespace-nowrap text-center font-mono text-xs text-slate-700 font-semibold">
+                            {{ m.kode_kec or '-' }}
+                        </td>
+
+                        <!-- 4. kode_des -->
+                        <td class="py-3.5 px-4 whitespace-nowrap text-center font-mono text-xs text-slate-700 font-semibold">
+                            {{ m.kode_des or '-' }}
+                        </td>
+
+                        <!-- 5. no_rekening -->
+                        <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-slate-800 font-semibold">
+                            {{ m.no_rekening or '-' }}
+                        </td>
+
+                        <!-- 6. bank -->
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                            {% if m.bank %}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-700 border border-blue-200/60 font-bold text-[11px]">{{ m.bank }}</span>
                             {% else %}
                             <span class="text-slate-400 italic text-[11px]">-</span>
                             {% endif %}
                         </td>
 
-                        <!-- 4. alamat -->
-                        <td class="py-3.5 px-4 text-xs text-slate-600 min-w-[180px] max-w-xs">
-                            {% if m.alamat %}
-                            <div class="truncate text-slate-700" title="{{ m.alamat }}">{{ m.alamat }}</div>
-                            {% else %}
-                            <span class="text-slate-400 italic text-[11px]">-</span>
-                            {% endif %}
+                        <!-- 7. nik -->
+                        <td class="py-3.5 px-4 whitespace-nowrap font-mono text-xs text-slate-700">
+                            {{ m.nik or '-' }}
                         </td>
 
-                        <!-- 5. no_hp -->
+                        <!-- 8. no_hp -->
                         <td class="py-3.5 px-4 whitespace-nowrap text-xs font-mono">
                             {% if m.no_hp %}
                             <div class="inline-flex items-center gap-1.5 text-slate-800 font-semibold bg-blue-50/70 text-blue-800 px-2 py-0.5 rounded-md border border-blue-200/50">
@@ -275,19 +285,6 @@
                             </div>
                             {% else %}
                             <span class="text-slate-400 italic text-[11px]">-</span>
-                            {% endif %}
-                        </td>
-
-                        <!-- 6. jenis_kelamin -->
-                        <td class="py-3.5 px-4 whitespace-nowrap">
-                            {% if m.jenis_kelamin == 'Perempuan' %}
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200/60 shadow-2xs">
-                                <i data-lucide="user" class="w-3 h-3 text-sky-500"></i> Perempuan
-                            </span>
-                            {% else %}
-                            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60 shadow-2xs">
-                                <i data-lucide="user" class="w-3 h-3 text-blue-500"></i> Laki-laki
-                            </span>
                             {% endif %}
                         </td>
 
@@ -431,6 +428,35 @@
                                    placeholder="Contoh: Ahmad Subandi, S.E." 
                                    class="w-full pl-9 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/15 font-medium text-slate-800 transition">
                         </div>
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">NIK (16 Digit)</label>
+                        <input type="text" name="nik" placeholder="3510xxxxxxxxxxxx"
+                               class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:outline-none focus:border-blue-500 font-mono text-slate-800 transition">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">No. Rekening</label>
+                        <input type="text" name="no_rekening" placeholder="Nomor rekening bank"
+                               class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:outline-none focus:border-blue-500 font-mono text-slate-800 transition">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">Bank</label>
+                        <input type="text" name="bank" placeholder="BRI / BNI / Mandiri / Bank Jatim"
+                               class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:outline-none focus:border-blue-500 font-semibold text-slate-800 transition">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">KodeKec (BPS)</label>
+                        <input type="text" name="kode_kec" placeholder="Contoh: 010"
+                               class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:outline-none focus:border-blue-500 font-mono text-slate-800 transition">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">KodeDes (BPS)</label>
+                        <input type="text" name="kode_des" placeholder="Contoh: 001"
+                               class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/50 hover:bg-white focus:bg-white focus:outline-none focus:border-blue-500 font-mono text-slate-800 transition">
                     </div>
                 </div>
             </div>
