@@ -427,7 +427,15 @@
             </div>
 
             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0">
-                <select id="filterPredikatMitra" onchange="filterRekapMitra()"
+                <select id="pageSizeRekapMitra" onchange="filterRekapMitra(true)"
+                    class="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white focus:border-blue-500 outline-none text-blue-700 font-bold transition cursor-pointer">
+                    <option value="25" selected>25 Data</option>
+                    <option value="50">50 Data</option>
+                    <option value="75">75 Data</option>
+                    <option value="100">100 Data</option>
+                    <option value="all">Semua ({{ rekap_data|length }})</option>
+                </select>
+                <select id="filterPredikatMitra" onchange="filterRekapMitra(true)"
                     class="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-blue-500 outline-none text-slate-700 font-semibold transition">
                     <option value="">Semua Kategori Kinerja</option>
                     <option value="sangat baik">Sangat Baik (A)</option>
@@ -529,16 +537,24 @@
 </div>
 
 <script>
-    function filterRekapMitra() {
+    let rekapPage = 1;
+
+    function filterRekapMitra(resetPage = false) {
+        if (resetPage) rekapPage = 1;
         const q = (document.getElementById('searchRekapMitra')?.value || '').toLowerCase().trim();
         const pred = (document.getElementById('filterPredikatMitra')?.value || '').toLowerCase().trim();
-        document.querySelectorAll('#tableRekapMitra .rekap-row').forEach(row => {
+        const sizeVal = document.getElementById('pageSizeRekapMitra')?.value || '25';
+        const rows = Array.from(document.querySelectorAll('#tableRekapMitra .rekap-row'));
+        const matched = rows.filter(row => {
             const hay = row.getAttribute('data-search') || '';
             const rowPred = row.getAttribute('data-predikat') || '';
-            const matchSearch = !q || hay.includes(q);
-            const matchPred = !pred || rowPred.includes(pred);
-            row.style.display = (matchSearch && matchPred) ? '' : 'none';
+            return (!q || hay.includes(q)) && (!pred || rowPred.includes(pred));
         });
+        const limit = (sizeVal === 'all') ? matched.length : Number(sizeVal);
+        rows.forEach(r => r.style.display = 'none');
+        matched.slice(0, limit).forEach(r => r.style.display = '');
     }
+
+    document.addEventListener('DOMContentLoaded', () => filterRekapMitra(true));
 </script>
 {% endblock %}

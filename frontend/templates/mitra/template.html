@@ -184,11 +184,19 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                <select id="pageSizeUploadedMitra" onchange="renderUploadedMitraTable(true)"
+                        class="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-bold text-blue-700 focus:border-blue-500 outline-none cursor-pointer">
+                    <option value="25" selected>25 Data</option>
+                    <option value="50">50 Data</option>
+                    <option value="75">75 Data</option>
+                    <option value="100">100 Data</option>
+                    <option value="all">Semua ({{ mitra_list|length }})</option>
+                </select>
                 <div class="relative w-full sm:w-60">
                     <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                     <input type="text"
                            id="searchUploadedMitra"
-                           onkeyup="filterUploadedMitra()"
+                           onkeyup="renderUploadedMitraTable(true)"
                            placeholder="Cari nama, ID Sobat, NIK, bank..."
                            class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-blue-500 outline-none transition">
                 </div>
@@ -539,11 +547,19 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                <select id="pageSizeUploadedKegiatan" onchange="renderUploadedKegiatanTable(true)"
+                        class="px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white font-bold text-blue-700 focus:border-blue-500 outline-none cursor-pointer">
+                    <option value="25" selected>25 Data</option>
+                    <option value="50">50 Data</option>
+                    <option value="75">75 Data</option>
+                    <option value="100">100 Data</option>
+                    <option value="all">Semua ({{ kegiatan_list|length }})</option>
+                </select>
                 <div class="relative w-full sm:w-56">
                     <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
                     <input type="text"
                            id="searchUploadedKegiatan"
-                           onkeyup="filterUploadedKegiatan()"
+                           onkeyup="renderUploadedKegiatanTable(true)"
                            placeholder="Cari kegiatan, ID, jenis detil..."
                            class="w-full pl-8 pr-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50/70 focus:bg-white focus:border-blue-500 outline-none transition">
                 </div>
@@ -641,20 +657,29 @@
         }
     }
 
-    function filterUploadedKegiatan() {
+    function renderUploadedKegiatanTable(resetPage = false) {
         const q = (document.getElementById('searchUploadedKegiatan')?.value || '').toLowerCase().trim();
-        document.querySelectorAll('#tableUploadedKegiatan .keg-upload-row').forEach(row => {
-            const hay = row.getAttribute('data-search') || '';
-            row.style.display = (!q || hay.includes(q)) ? '' : 'none';
-        });
+        const sizeVal = document.getElementById('pageSizeUploadedKegiatan')?.value || '25';
+        const rows = Array.from(document.querySelectorAll('#tableUploadedKegiatan .keg-upload-row'));
+        const matched = rows.filter(r => !q || (r.getAttribute('data-search') || '').includes(q));
+        const limit = (sizeVal === 'all') ? matched.length : Number(sizeVal);
+        rows.forEach(r => r.style.display = 'none');
+        matched.slice(0, limit).forEach(r => r.style.display = '');
     }
 
-    function filterUploadedMitra() {
+    function renderUploadedMitraTable(resetPage = false) {
         const q = (document.getElementById('searchUploadedMitra')?.value || '').toLowerCase().trim();
-        document.querySelectorAll('#tableUploadedMitra .mitra-upload-row').forEach(row => {
-            const hay = row.getAttribute('data-search') || '';
-            row.style.display = (!q || hay.includes(q)) ? '' : 'none';
-        });
+        const sizeVal = document.getElementById('pageSizeUploadedMitra')?.value || '25';
+        const rows = Array.from(document.querySelectorAll('#tableUploadedMitra .mitra-upload-row'));
+        const matched = rows.filter(r => !q || (r.getAttribute('data-search') || '').includes(q));
+        const limit = (sizeVal === 'all') ? matched.length : Number(sizeVal);
+        rows.forEach(r => r.style.display = 'none');
+        matched.slice(0, limit).forEach(r => r.style.display = '');
     }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        if (document.getElementById('tableUploadedKegiatan')) renderUploadedKegiatanTable(true);
+        if (document.getElementById('tableUploadedMitra')) renderUploadedMitraTable(true);
+    });
 </script>
 {% endblock %}

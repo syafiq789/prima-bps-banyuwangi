@@ -183,12 +183,20 @@
 
     <!-- 3. Tabel Database Master Mitra (Modern, Bersih & Fitur Geser Kiri/Kanan) -->
     <div class="bg-white rounded-3xl border border-slate-200/80 shadow-[0_4px_20px_-4px_rgba(20,43,74,0.04)] overflow-hidden">
-        <!-- Toolbar Geser Tabel -->
-        <div class="px-5 py-3 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-bold text-slate-600 inline-flex items-center gap-1.5">
-                <i data-lucide="move-horizontal" class="w-3.5 h-3.5 text-blue-600"></i>
-                <span>Geser tabel ke kiri/kanan untuk melihat seluruh kolom</span>
-            </span>
+        <!-- Toolbar Tampilkan Data & Geser Tabel -->
+        <div class="px-5 py-3 border-b border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <label for="pageSizeMitra" class="text-xs font-bold text-slate-600">Tampilkan:</label>
+                <select id="pageSizeMitra" onchange="changeMitraPageSize(this.value)"
+                        class="px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-blue-700 focus:border-blue-500 outline-none shadow-2xs cursor-pointer">
+                    <option value="25" selected>25 Data</option>
+                    <option value="50">50 Data</option>
+                    <option value="75">75 Data</option>
+                    <option value="100">100 Data</option>
+                    <option value="all">Semua ({{ mitra_list|length }})</option>
+                </select>
+                <span id="infoPaginationMitra" class="text-xs text-slate-500 font-medium"></span>
+            </div>
             <div class="flex items-center gap-1.5">
                 <button type="button"
                         onclick="document.getElementById('scrollTabelMitra').scrollBy({ left: -320, behavior: 'smooth' })"
@@ -205,7 +213,7 @@
             </div>
         </div>
         <div id="scrollTabelMitra" class="overflow-x-auto scroll-smooth">
-            <table class="w-full text-left text-xs table-modern">
+            <table id="tableMasterMitra" class="w-full text-left text-xs table-modern">
                 <thead>
                     <tr class="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 uppercase font-bold text-[10px] tracking-wider">
                         <th class="py-3.5 px-4 whitespace-nowrap">ID Sobat</th>
@@ -224,7 +232,7 @@
                 </thead>
                 <tbody class="divide-y divide-slate-100">
                     {% for m in mitra_list %}
-                    <tr class="hover:bg-slate-50/80 transition group">
+                    <tr class="mitra-data-row hover:bg-slate-50/80 transition group">
                         <!-- 1. id_sobat -->
                         <td class="py-3.5 px-4 whitespace-nowrap">
                             <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-100/90 text-slate-800 font-mono text-xs font-bold border border-slate-200/70 shadow-2xs">
@@ -361,6 +369,21 @@
                     {% endfor %}
                 </tbody>
             </table>
+        </div>
+        <!-- Footer Pagination Data Mitra -->
+        <div id="footerPaginationMitra" class="px-5 py-3.5 border-t border-slate-100 bg-slate-50/60 flex flex-wrap items-center justify-between gap-3">
+            <span id="footerInfoMitra" class="text-xs text-slate-500 font-medium"></span>
+            <div class="flex items-center gap-1.5">
+                <button type="button" id="btnPrevMitra" onclick="goMitraPage(-1)"
+                        class="px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed transition">
+                    &larr; Sebelumnya
+                </button>
+                <span id="pageIndicatorMitra" class="px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 border border-blue-200/70 text-xs font-extrabold font-mono">1 / 1</span>
+                <button type="button" id="btnNextMitra" onclick="goMitraPage(1)"
+                        class="px-3 py-1.5 rounded-xl bg-white hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 text-xs font-bold disabled:opacity-40 disabled:cursor-not-allowed transition">
+                    Berikutnya &rarr;
+                </button>
+            </div>
         </div>
     </div>
 
@@ -641,7 +664,7 @@
                 <div class="border-2 border-dashed border-slate-200 hover:border-blue-500 rounded-2xl p-4 text-center transition bg-slate-50/50 group">
                     <i data-lucide="upload-cloud" class="w-8 h-8 text-slate-400 group-hover:text-blue-500 mx-auto mb-1 transition"></i>
                     <p class="text-xs text-slate-600 font-medium mb-1">Klik untuk memilih berkas CSV dari komputer</p>
-                    <input type="file" name="file" accept=".csv" required class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
+                    <input type="file" name="file" accept=".xlsx,.csv,.txt" required class="w-full text-xs text-slate-500 file:mr-3 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer">
                 </div>
             </div>
 
@@ -655,4 +678,60 @@
         </form>
     </div>
 </div>
+
+<script>
+    let mitraCurrentPage = 1;
+    let mitraPageSize = 25;
+
+    function renderMitraPagination() {
+        const rows = Array.from(document.querySelectorAll('#tableMasterMitra .mitra-data-row'));
+        const total = rows.length;
+        const footer = document.getElementById('footerPaginationMitra');
+        const infoTop = document.getElementById('infoPaginationMitra');
+        const infoBot = document.getElementById('footerInfoMitra');
+        const indicator = document.getElementById('pageIndicatorMitra');
+        const btnPrev = document.getElementById('btnPrevMitra');
+        const btnNext = document.getElementById('btnNextMitra');
+
+        if (total === 0) {
+            if (infoTop) infoTop.textContent = '0 data';
+            if (footer) footer.classList.add('hidden');
+            return;
+        }
+
+        const isAll = (mitraPageSize === 'all');
+        const size = isAll ? total : Number(mitraPageSize);
+        const totalPages = Math.max(1, Math.ceil(total / size));
+        if (mitraCurrentPage > totalPages) mitraCurrentPage = totalPages;
+        if (mitraCurrentPage < 1) mitraCurrentPage = 1;
+
+        const startIdx = (mitraCurrentPage - 1) * size;
+        const endIdx = Math.min(startIdx + size, total);
+
+        rows.forEach((row, idx) => {
+            row.style.display = (idx >= startIdx && idx < endIdx) ? '' : 'none';
+        });
+
+        const summaryText = `Menampilkan ${startIdx + 1}–${endIdx} dari ${total} mitra`;
+        if (infoTop) infoTop.textContent = summaryText;
+        if (infoBot) infoBot.textContent = summaryText;
+        if (indicator) indicator.textContent = `${mitraCurrentPage} / ${totalPages}`;
+        if (btnPrev) btnPrev.disabled = (mitraCurrentPage <= 1);
+        if (btnNext) btnNext.disabled = (mitraCurrentPage >= totalPages);
+        if (footer) footer.classList.toggle('hidden', isAll || totalPages <= 1);
+    }
+
+    function changeMitraPageSize(val) {
+        mitraPageSize = (val === 'all') ? 'all' : Number(val);
+        mitraCurrentPage = 1;
+        renderMitraPagination();
+    }
+
+    function goMitraPage(delta) {
+        mitraCurrentPage += delta;
+        renderMitraPagination();
+    }
+
+    document.addEventListener('DOMContentLoaded', renderMitraPagination);
+</script>
 {% endblock %}
